@@ -27,20 +27,24 @@
 
             <div class="collapse navbar-collapse" id="navContent">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link active" href="{% url 'productos:catalogo' %}"><i class="bi bi-shop"></i> Productos</a>
-                    </li>
+                    {% if user.is_authenticated and user.rol == 'cliente' and not user.is_staff %}
+                        <li class="nav-item">
+                            <a class="nav-link active" href="{% url 'productos:catalogo' %}"><i class="bi bi-shop"></i> Productos</a>
+                        </li>
+                    {% endif %}
                 </ul>
 
                 <ul class="navbar-nav ms-auto align-items-center">
-                    <li class="nav-item me-3">
-                        <a href="{% url 'ventas:carrito' %}" class="btn btn-warning position-relative fw-bold text-dark">
-                            <i class="bi bi-cart-fill"></i> Carrito
-                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                                {{ carrito_items_count|default:0 }}
-                            </span>
-                        </a>
-                    </li>
+                    {% if user.is_authenticated and user.rol == 'cliente' and not user.is_staff %}
+                        <li class="nav-item me-3">
+                            <a href="{% url 'ventas:carrito' %}" class="btn btn-warning position-relative fw-bold text-dark">
+                                <i class="bi bi-cart-fill"></i> Carrito
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                    {{ carrito_items_count|default:0 }}
+                                </span>
+                            </a>
+                        </li>
+                    {% endif %}
                     {% if user.is_authenticated %}
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle text-white" href="#" id="userMenu" role="button" data-bs-toggle="dropdown">
@@ -48,7 +52,9 @@
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end shadow">
                                 <li><a class="dropdown-item" href="{% url 'usuarios:perfil' %}"><i class="bi bi-person"></i> Mi Perfil</a></li>
-                                <li><a class="dropdown-item" href="{% url 'ventas:mis_pedidos' %}"><i class="bi bi-bag"></i> Mis Compras</a></li>
+                                {% if user.rol == 'cliente' and not user.is_staff %}
+                                    <li><a class="dropdown-item" href="{% url 'ventas:mis_pedidos' %}"><i class="bi bi-bag"></i> Mis Compras</a></li>
+                                {% endif %}
                                 
                                 {% if user.is_staff or user.rol == 'admin' %}
                                     <li><hr class="dropdown-divider"></li>
@@ -99,14 +105,6 @@
         <!-- Aquí se cargará el contenido de cada módulo -->
         {% endblock %}
     </main>
-
-    <!-- Footer -->
-    <footer class="bg-dark text-white text-center py-3 mt-auto">
-        <div class="container">
-            <p class="mb-1 fw-bold">Tiendas Mass - Proyecto Final UTP | Lenguajes de Programación</p>
-            <small class="text-white-50">Desarrollado en Django & PostgreSQL</small>
-        </div>
-    </footer>
 
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

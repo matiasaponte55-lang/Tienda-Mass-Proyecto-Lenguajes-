@@ -46,6 +46,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'apps.usuarios.middleware.NoCacheMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -60,6 +61,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'apps.ventas.context_processors.carrito_contador',
             ],
         },
     },
@@ -132,8 +134,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Modelo de Usuario personalizado
 AUTH_USER_MODEL = 'usuarios.Usuario'
 
-# Redirecciones de Autenticación
+# Redirecciones y control de sesión (se limpia al reiniciar el servidor o cerrar el navegador)
 LOGIN_URL = 'usuarios:login'
-LOGIN_REDIRECT_URL = 'productos:catalogo'
-LOGOUT_REDIRECT_URL = 'productos:catalogo'
+LOGIN_REDIRECT_URL = 'inicio'
+LOGOUT_REDIRECT_URL = 'usuarios:login'
+SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
