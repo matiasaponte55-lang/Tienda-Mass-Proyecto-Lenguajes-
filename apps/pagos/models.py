@@ -1,4 +1,4 @@
-# Módulo: Pagos y Facturación Electrónica (SUNAT)
+# Módulo: Pagos y Facturación Electrónica 
 
 from django.db import models
 from apps.ventas.models import Pedido
@@ -41,7 +41,7 @@ class Pago(models.Model):
         self.pedido.actualizar_estado('pagado')
 
 
-# Modelo para emisión de comprobante fiscal (Boleta o Factura con IGV 18%)
+# Modelo para emisión de comprobante fiscal
 class Comprobante(models.Model):
     TIPOS = (
         ('boleta', 'Boleta de Venta Electrónica'),

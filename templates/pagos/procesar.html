@@ -12,24 +12,38 @@
                 <h5 class="mb-0 fw-bold"><i class="bi bi-wallet2"></i> Seleccione Método de Pago</h5>
             </div>
             <div class="card-body p-4">
-                <form method="post">
+                <form method="post" id="pagoForm" novalidate>
                     {% csrf_token %}
                     
                     <div class="mb-3">
                         <label class="form-label fw-bold">1. Tipo de Comprobante:</label>
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="tipo_comprobante" id="boleta" value="boleta" checked>
+                            <input class="form-check-input" type="radio" name="tipo_comprobante" id="boleta" value="boleta" {% if tipo_comprobante_val != 'factura' %}checked{% endif %}>
                             <label class="form-check-label fw-semibold" for="boleta">Boleta de Venta Electrónica (DNI)</label>
                         </div>
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="tipo_comprobante" id="factura" value="factura">
+                            <input class="form-check-input" type="radio" name="tipo_comprobante" id="factura" value="factura" {% if tipo_comprobante_val == 'factura' %}checked{% endif %}>
                             <label class="form-check-label fw-semibold" for="factura">Factura Electrónica (RUC)</label>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Número de Documento (DNI / RUC):</label>
-                        <input type="text" name="documento_cliente" class="form-control" value="{{ request.user.dni|default:'' }}" placeholder="Ingrese DNI (8 dígitos) o RUC (11 dígitos)" required>
+                        <label for="documentoInput" class="form-label fw-semibold">Número de Documento (DNI / RUC):</label>
+                        <input
+                            type="text"
+                            id="documentoInput"
+                            name="documento_cliente"
+                            class="form-control"
+                            maxlength="11"
+                            inputmode="numeric"
+                            value="{{ doc_cliente_val|default:request.user.dni|default:'' }}"
+                            placeholder="Ingrese DNI (8 dígitos) o RUC (11 dígitos)"
+                            required
+                        >
+                        <div class="form-text text-muted" id="documentoHelp">Boleta: 8 dígitos (DNI) | Factura: 11 dígitos (RUC).</div>
+                        <div class="invalid-feedback" id="documentoError">
+                            El número de documento no es correcto.
+                        </div>
                     </div>
 
                     <div class="mb-4">
@@ -69,13 +83,18 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Código de Operación / Referencia (Opcional):</label>
-                        <input type="text" name="codigo_operacion" class="form-control" placeholder="Ej. 12345678">
+                        <label for="codigoOpInput" class="form-label fw-semibold">Código de Operación / Referencia (Opcional):</label>
+                        <input type="text" id="codigoOpInput" name="codigo_operacion" class="form-control" maxlength="50" value="{{ codigo_op_val|default:'' }}" placeholder="Ej. 12345678">
                     </div>
 
-                    <button type="submit" class="btn btn-warning w-100 fw-bold py-3 fs-5 mt-2">
-                        <i class="bi bi-check-circle-fill"></i> Confirmar y Procesar Pago (S/ {{ pedido.total }})
-                    </button>
+                    <div class="d-grid gap-2 mt-3">
+                        <button type="button" id="btnAbrirConfirmarPago" class="btn btn-warning fw-bold py-3 fs-5">
+                            <i class="bi bi-check-circle-fill"></i> Confirmar y Procesar Pago (S/ {{ pedido.total }})
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary fw-semibold py-2" data-bs-toggle="modal" data-bs-target="#modalCancelarPago">
+                            <i class="bi bi-arrow-left"></i> Cancelar y Volver a Mis Compras
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>
@@ -116,4 +135,130 @@
         </div>
     </div>
 </div>
+
+<!-- Modal: Confirmar Pago -->
+<div class="modal fade" id="modalConfirmarPago" tabindex="-1" aria-labelledby="modalConfirmarPagoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title fw-bold" id="modalConfirmarPagoLabel">
+                    <i class="bi bi-shield-check"></i> Confirmar Pago
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                ¿Está seguro que desea confirmar y procesar el pago de <strong>S/ {{ pedido.total }}</strong> para el pedido <strong>#{{ pedido.numero_orden }}</strong>?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">No, revisar</button>
+                <button type="button" id="btnConfirmarEnvioPago" class="btn btn-warning fw-bold">
+                    <i class="bi bi-check-circle-fill"></i> Sí, procesar pago
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Cancelar Pago -->
+<div class="modal fade" id="modalCancelarPago" tabindex="-1" aria-labelledby="modalCancelarPagoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold text-dark" id="modalCancelarPagoLabel">
+                    <i class="bi bi-exclamation-triangle-fill text-warning"></i> Salir del Pago
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                ¿Está seguro que desea cancelar el pago ahora y volver a Mis Compras? Su pedido quedará pendiente.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">No, seguir pagando</button>
+                <a href="{% url 'ventas:mis_pedidos' %}" class="btn btn-danger fw-semibold">
+                    <i class="bi bi-arrow-left-circle"></i> Sí, salir
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('pagoForm');
+    const docInput = document.getElementById('documentoInput');
+    const docError = document.getElementById('documentoError');
+    const radioBoleta = document.getElementById('boleta');
+    const radioFactura = document.getElementById('factura');
+    const btnAbrirConfirmar = document.getElementById('btnAbrirConfirmarPago');
+    const btnConfirmarEnvio = document.getElementById('btnConfirmarEnvioPago');
+    const modalConfirmar = new bootstrap.Modal(document.getElementById('modalConfirmarPago'));
+
+    function longitudRequerida() {
+        return radioFactura.checked ? 11 : 8;
+    }
+
+    function actualizarMaxLength() {
+        docInput.maxLength = longitudRequerida();
+        if (docInput.value.length > longitudRequerida()) {
+            docInput.value = docInput.value.slice(0, longitudRequerida());
+        }
+    }
+
+    function validarDocumento() {
+        const reqLen = longitudRequerida();
+        const valor = docInput.value.trim();
+        if (!/^\d+$/.test(valor) || valor.length !== reqLen) {
+            docInput.classList.add('is-invalid');
+            docInput.classList.remove('is-valid');
+            docError.textContent = reqLen === 8
+                ? 'Para Boleta de Venta, el DNI no es correcto (debe tener exactamente 8 dígitos numéricos).'
+                : 'Para Factura Electrónica, el RUC no es correcto (debe tener exactamente 11 dígitos numéricos).';
+            return false;
+        }
+        docInput.classList.remove('is-invalid');
+        docInput.classList.add('is-valid');
+        return true;
+    }
+
+    docInput.addEventListener('input', function () {
+        const soloDigitos = docInput.value.replace(/\D/g, '').slice(0, longitudRequerida());
+        if (docInput.value !== soloDigitos) {
+            docInput.value = soloDigitos;
+        }
+        if (soloDigitos.length === longitudRequerida()) {
+            validarDocumento();
+        } else if (soloDigitos.length > 0) {
+            docInput.classList.add('is-invalid');
+            docInput.classList.remove('is-valid');
+            docError.textContent = `Debe ingresar exactamente ${longitudRequerida()} dígitos numéricos.`;
+        } else {
+            docInput.classList.remove('is-invalid', 'is-valid');
+        }
+    });
+
+    radioBoleta.addEventListener('change', function () {
+        actualizarMaxLength();
+        if (docInput.value.trim().length > 0) validarDocumento();
+    });
+    radioFactura.addEventListener('change', function () {
+        actualizarMaxLength();
+        if (docInput.value.trim().length > 0) validarDocumento();
+    });
+
+    actualizarMaxLength();
+
+    btnAbrirConfirmar.addEventListener('click', function () {
+        if (validarDocumento()) {
+            modalConfirmar.show();
+        }
+    });
+
+    btnConfirmarEnvio.addEventListener('click', function () {
+        btnConfirmarEnvio.disabled = true;
+        form.submit();
+    });
+});
+</script>
 {% endblock %}
