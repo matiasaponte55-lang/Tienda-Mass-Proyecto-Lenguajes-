@@ -12,7 +12,7 @@
                 <h5 class="mb-0 fw-bold"><i class="bi bi-geo-alt-fill"></i> Datos de Entrega</h5>
             </div>
             <div class="card-body p-4">
-                <form method="post">
+                <form method="post" id="checkoutForm" novalidate>
                     {% csrf_token %}
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Nombre del Cliente:</label>
@@ -20,18 +20,50 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Dirección de Entrega (Lima):</label>
-                        <input type="text" name="direccion" class="form-control" value="{{ request.user.direccion|default:'' }}" placeholder="Ej. Av. Arequipa 1234, Miraflores" required>
+                        <label for="direccionInput" class="form-label fw-semibold">Dirección de Entrega (Lima):</label>
+                        <input
+                            type="text"
+                            id="direccionInput"
+                            name="direccion"
+                            class="form-control"
+                            maxlength="255"
+                            value="{{ direccion_val|default:request.user.direccion|default:'' }}"
+                            placeholder="Ej. Av. Arequipa 1234, Miraflores"
+                            required
+                        >
+                        <div class="invalid-feedback" id="direccionError">
+                            Ingresa una dirección de entrega válida (entre 5 y 255 caracteres).
+                        </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Teléfono de Contacto:</label>
-                        <input type="text" name="telefono" class="form-control" value="{{ request.user.telefono|default:'' }}" placeholder="Ej. 987654321" required>
+                        <label for="telefonoInput" class="form-label fw-semibold">Teléfono de Contacto:</label>
+                        <input
+                            type="text"
+                            id="telefonoInput"
+                            name="telefono"
+                            class="form-control"
+                            maxlength="9"
+                            inputmode="numeric"
+                            pattern="\d{9}"
+                            value="{{ telefono_val|default:request.user.telefono|default:'' }}"
+                            placeholder="Ej. 987654321"
+                            required
+                        >
+                        <div class="form-text text-muted">Debe contener exactamente 9 dígitos numéricos.</div>
+                        <div class="invalid-feedback" id="telefonoError">
+                            El número de teléfono no es correcto. Debe tener exactamente 9 dígitos numéricos.
+                        </div>
                     </div>
 
-                    <button type="submit" class="btn btn-warning w-100 fw-bold py-3 fs-5 mt-3">
-                        <i class="bi bi-lock-fill"></i> Confirmar Pedido y Continuar al Pago
-                    </button>
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="button" id="btnAbrirConfirmarPedido" class="btn btn-warning fw-bold py-3 fs-5">
+                            <i class="bi bi-lock-fill"></i> Confirmar Pedido y Continuar al Pago
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary fw-semibold py-2" data-bs-toggle="modal" data-bs-target="#modalVolverCarrito">
+                            <i class="bi bi-arrow-left"></i> Cancelar y Volver al Carrito
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>
@@ -72,4 +104,154 @@
         </div>
     </div>
 </div>
+
+<!-- Modal: Confirmar Pedido -->
+<div class="modal fade" id="modalConfirmarPedido" tabindex="-1" aria-labelledby="modalConfirmarPedidoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title fw-bold" id="modalConfirmarPedidoLabel">
+                    <i class="bi bi-question-circle-fill"></i> Confirmar Pedido
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">¿Está seguro que desea confirmar su pedido por <strong>S/ {{ total }}</strong> y continuar al pago?</p>
+                <small class="text-muted d-block" id="resumenModalEntrega"></small>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">No, revisar datos</button>
+                <button type="button" id="btnConfirmarEnvioPedido" class="btn btn-warning fw-bold">
+                    <i class="bi bi-check-circle-fill"></i> Sí, confirmar pedido
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Volver al Carrito -->
+<div class="modal fade" id="modalVolverCarrito" tabindex="-1" aria-labelledby="modalVolverCarritoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold text-dark" id="modalVolverCarritoLabel">
+                    <i class="bi bi-exclamation-triangle-fill text-warning"></i> Volver al Carrito
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                ¿Está seguro que desea cancelar la compra actual y volver al carrito?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">No, seguir aquí</button>
+                <a href="{% url 'ventas:carrito' %}" class="btn btn-danger fw-semibold">
+                    <i class="bi bi-arrow-left-circle"></i> Sí, volver al carrito
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('checkoutForm');
+    const direccionInput = document.getElementById('direccionInput');
+    const direccionError = document.getElementById('direccionError');
+    const telefonoInput = document.getElementById('telefonoInput');
+    const telefonoError = document.getElementById('telefonoError');
+    const btnAbrirConfirmar = document.getElementById('btnAbrirConfirmarPedido');
+    const btnConfirmarEnvio = document.getElementById('btnConfirmarEnvioPedido');
+    const resumenModalEntrega = document.getElementById('resumenModalEntrega');
+    const modalConfirmar = new bootstrap.Modal(document.getElementById('modalConfirmarPedido'));
+
+    function validarDireccion() {
+        const valor = direccionInput.value.trim();
+        if (valor.length < 5 || valor.length > 255) {
+            direccionInput.classList.add('is-invalid');
+            direccionInput.classList.remove('is-valid');
+            direccionError.textContent = 'Ingresa una dirección de entrega válida (entre 5 y 255 caracteres).';
+            return false;
+        }
+        direccionInput.classList.remove('is-invalid');
+        direccionInput.classList.add('is-valid');
+        return true;
+    }
+
+    function validarTelefono(mostrarErrorCorto = true) {
+        const valor = telefonoInput.value.trim();
+        if (!/^\d*$/.test(valor)) {
+            telefonoInput.classList.add('is-invalid');
+            telefonoInput.classList.remove('is-valid');
+            telefonoError.textContent = 'El número de teléfono no es correcto: solo se permiten dígitos numéricos.';
+            return false;
+        }
+        if (valor.length > 9) {
+            telefonoInput.classList.add('is-invalid');
+            telefonoInput.classList.remove('is-valid');
+            telefonoError.textContent = 'El número de teléfono no es correcto: no puede superar los 9 dígitos.';
+            return false;
+        }
+        if (valor.length !== 9) {
+            if (mostrarErrorCorto) {
+                telefonoInput.classList.add('is-invalid');
+                telefonoInput.classList.remove('is-valid');
+                telefonoError.textContent = 'El número de teléfono no es correcto. Debe tener exactamente 9 dígitos numéricos.';
+            }
+            return false;
+        }
+        telefonoInput.classList.remove('is-invalid');
+        telefonoInput.classList.add('is-valid');
+        return true;
+    }
+
+    direccionInput.addEventListener('input', validarDireccion);
+
+    telefonoInput.addEventListener('input', function () {
+        const crudo = telefonoInput.value;
+        const soloDigitos = crudo.replace(/\D/g, '');
+        if (crudo !== soloDigitos) {
+            telefonoInput.value = soloDigitos.slice(0, 9);
+            telefonoInput.classList.add('is-invalid');
+            telefonoInput.classList.remove('is-valid');
+            telefonoError.textContent = 'El número de teléfono no es correcto: solo se permiten números (9 dígitos).';
+            return;
+        }
+        if (soloDigitos.length > 9) {
+            telefonoInput.value = soloDigitos.slice(0, 9);
+            telefonoInput.classList.add('is-invalid');
+            telefonoInput.classList.remove('is-valid');
+            telefonoError.textContent = 'El número de teléfono no es correcto: máximo 9 dígitos.';
+            return;
+        }
+        if (soloDigitos.length === 9) {
+            validarTelefono(true);
+        } else {
+            telefonoInput.classList.remove('is-valid');
+            if (soloDigitos.length > 0) {
+                telefonoInput.classList.add('is-invalid');
+                telefonoError.textContent = 'El número de teléfono no es correcto: faltan dígitos (deben ser 9).';
+            } else {
+                telefonoInput.classList.remove('is-invalid');
+            }
+        }
+    });
+
+    btnAbrirConfirmar.addEventListener('click', function () {
+        const dirOk = validarDireccion();
+        const telOk = validarTelefono(true);
+        if (dirOk && telOk) {
+            resumenModalEntrega.textContent =
+                `Entrega en: ${direccionInput.value.trim()} | Teléfono: ${telefonoInput.value.trim()}`;
+            modalConfirmar.show();
+        }
+    });
+
+    btnConfirmarEnvio.addEventListener('click', function () {
+        btnConfirmarEnvio.disabled = true;
+        form.submit();
+    });
+});
+</script>
 {% endblock %}

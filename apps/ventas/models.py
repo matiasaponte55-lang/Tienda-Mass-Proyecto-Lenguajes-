@@ -27,7 +27,7 @@ class Pedido(models.Model):
     total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     estado = models.CharField(max_length=20, choices=ESTADOS, default='pendiente')
     direccion_entrega = models.CharField(max_length=255)
-    telefono_contacto = models.CharField(max_length=15)
+    telefono_contacto = models.CharField(max_length=9)
 
     class Meta:
         verbose_name = 'Pedido'
@@ -36,6 +36,15 @@ class Pedido(models.Model):
 
     def __str__(self):
         return f"Pedido #{self.numero_orden} - {self.cliente.username}"
+
+    @classmethod
+    def generar_codigo_orden(cls) -> str:
+        """
+        Método de clase (@classmethod - Diapositiva 17):
+        Recibe 'cls' como argumento y genera un identificador único para la orden.
+        """
+        import uuid
+        return f"ORD-{uuid.uuid4().hex[:6].upper()}"
 
     def calcular_totales(self):
         from decimal import Decimal
@@ -69,3 +78,22 @@ class DetallePedido(models.Model):
 
     def __str__(self):
         return f"{self.cantidad}x {self.producto.nombre}"
+
+
+# Modelo para guardar el carrito único de cada cliente en la base de datos
+class ItemCarrito(models.Model):
+    cliente = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='items_carrito'
+    )
+    producto = models.ForeignKey(Producto, on_delete=models.CASCADE)
+    cantidad = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        verbose_name = 'Ítem de Carrito'
+        verbose_name_plural = 'Ítems de Carrito'
+        unique_together = ('cliente', 'producto')
+
+    def __str__(self):
+        return f"{self.cliente.username} - {self.cantidad}x {self.producto.nombre}"

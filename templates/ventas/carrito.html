@@ -21,14 +21,23 @@
                             </tr>
                         </thead>
                         <tbody>
-                            {% for item in carrito %}
+                            {% for item in items_carrito|default:carrito %}
                                 <tr>
-                                    <td class="fw-bold">{{ item.nombre }}</td>
+                                    <td>
+                                        <span class="fw-bold">{{ item.nombre }}</span>
+                                        {% if item.stock_disponible is not None %}
+                                            <small class="text-muted d-block">Stock disponible: {{ item.stock_disponible }}</small>
+                                        {% endif %}
+                                    </td>
                                     <td>S/ {{ item.precio }}</td>
                                     <td class="text-center">
                                         <a href="{% url 'ventas:restar_carrito' item.producto_id %}" class="btn btn-sm btn-outline-secondary">-</a>
                                         <span class="mx-2 fw-bold">{{ item.cantidad }}</span>
-                                        <a href="{% url 'ventas:agregar_carrito' item.producto_id %}" class="btn btn-sm btn-outline-secondary">+</a>
+                                        {% if item.stock_disponible is not None and item.cantidad >= item.stock_disponible %}
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="Stock máximo alcanzado">+</button>
+                                        {% else %}
+                                            <a href="{% url 'ventas:agregar_carrito' item.producto_id %}" class="btn btn-sm btn-outline-secondary">+</a>
+                                        {% endif %}
                                     </td>
                                     <td class="fw-bold text-primary">S/ {{ item.subtotal }}</td>
                                     <td>

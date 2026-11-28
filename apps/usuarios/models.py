@@ -29,3 +29,17 @@ class Usuario(AbstractUser):
 
     def es_repartidor(self):
         return self.rol == 'repartidor'
+
+    # Metodo estatico, validar corretamente el DNI
+    @staticmethod
+    def validar_dni_peruano(dni: str) -> bool:
+        #Valida que el DNI peruano tenga exactamente 8 dígitos numéricos.
+        
+        return bool(dni and len(str(dni).strip()) == 8 and str(dni).strip().isdigit())
+
+    @staticmethod
+    def validar_telefono_peruano(telefono: str) -> bool:
+        #Valida formato de número celular peruano (9 dígitos numéricos).
+        
+        cadena = str(telefono).strip()
+        return bool(cadena and len(cadena) == 9 and cadena.isdigit())

@@ -2,6 +2,7 @@
 
 from django.db import models
 from datetime import date
+from decimal import Decimal
 
 
 # Modelo para registrar las categorías de productos
@@ -39,6 +40,35 @@ class Producto(models.Model):
 
     def __str__(self):
         return f"{self.nombre} ({self.codigo})"
+
+    # Metodo de acceso
+    @property
+    def stock_disponible(self) -> int:
+        return self.stock
+
+    @stock_disponible.setter
+    def stock_disponible(self, nuevo_stock: int):
+        if nuevo_stock < 0:
+            raise ValueError("El stock del producto no puede ser un número negativo.")
+        self.stock = nuevo_stock
+
+
+    # Metodo estatico para formatear el precio
+    @staticmethod
+    def formatear_precio_pen(monto) -> str:
+        return f"S/ {Decimal(str(monto)):.2f}"
+
+    # Crear el producto
+    @classmethod
+    def crear_producto_rapido(cls, nombre, codigo, precio, stock, categoria, stock_minimo=5):
+        return cls(
+            nombre=nombre,
+            codigo=codigo,
+            precio=Decimal(str(precio)),
+            stock=stock,
+            categoria=categoria,
+            stock_minimo=stock_minimo
+        )
 
     # Regla lógica: Verifica si el stock es crítico
     def tiene_stock_critico(self):
