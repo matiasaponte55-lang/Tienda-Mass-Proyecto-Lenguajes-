@@ -40,7 +40,7 @@ class Pedido(models.Model):
     @classmethod
     def generar_codigo_orden(cls) -> str:
         """
-        Método de clase (@classmethod - Diapositiva 17):
+        Método de clase:
         Recibe 'cls' como argumento y genera un identificador único para la orden.
         """
         import uuid
