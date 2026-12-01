@@ -3,6 +3,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.db.models import ProtectedError
+from django.views.decorators.http import require_POST
 from apps.usuarios.views import es_admin, es_cliente, redirigir_por_rol
 from .models import Producto, Categoria
 from .forms import ProductoForm
@@ -117,4 +119,26 @@ def toggle_producto_view(request, pk):
     producto.activo = not producto.activo
     producto.save()
     messages.info(request, f"Estado del producto '{producto.nombre}' actualizado.")
+    return redirect('productos:inventario')
+
+
+# Función para eliminar un producto del inventario
+@login_required
+@require_POST
+def eliminar_producto_view(request, pk):
+    if not es_admin(request.user):
+        messages.error(request, "Acceso restringido.")
+        return redirigir_por_rol(request.user)
+
+    producto = get_object_or_404(Producto, pk=pk)
+    nombre = producto.nombre
+    try:
+        producto.delete()
+        messages.success(request, f"Producto '{nombre}' eliminado correctamente del inventario.")
+    except ProtectedError:
+        messages.warning(
+            request,
+            f"No se puede eliminar '{nombre}' porque tiene pedidos registrados. "
+            f"Puedes desactivarlo usando el botón de estado."
+        )
     return redirect('productos:inventario')

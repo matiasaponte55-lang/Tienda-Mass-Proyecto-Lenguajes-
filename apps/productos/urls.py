@@ -12,4 +12,5 @@ urlpatterns = [
     path('inventario/nuevo/', views.crear_producto_view, name='crear'),
     path('inventario/editar/<int:pk>/', views.editar_producto_view, name='editar'),
     path('inventario/toggle/<int:pk>/', views.toggle_producto_view, name='toggle'),
+    path('inventario/eliminar/<int:pk>/', views.eliminar_producto_view, name='eliminar'),
 ]

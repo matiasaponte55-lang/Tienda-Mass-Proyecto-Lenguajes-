@@ -93,13 +93,24 @@
                                 <span class="badge bg-secondary">Inactivo</span>
                             {% endif %}
                         </td>
-                        <td class="text-center">
+                        <td class="text-center text-nowrap">
                             <a href="{% url 'productos:editar' p.id %}" class="btn btn-sm btn-outline-primary" title="Editar">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            <a href="{% url 'productos:toggle' p.id %}" class="btn btn-sm {% if p.activo %}btn-outline-danger{% else %}btn-outline-success{% endif %}" title="Alternar Estado">
+                            <a href="{% url 'productos:toggle' p.id %}" class="btn btn-sm {% if p.activo %}btn-outline-warning text-dark{% else %}btn-outline-success{% endif %}" title="Alternar Estado">
                                 <i class="bi {% if p.activo %}bi-slash-circle{% else %}bi-check-circle{% endif %}"></i>
                             </a>
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-danger btn-eliminar-producto"
+                                title="Eliminar Producto"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEliminarProducto"
+                                data-url="{% url 'productos:eliminar' p.id %}"
+                                data-nombre="{{ p.nombre }} ({{ p.codigo }})"
+                            >
+                                <i class="bi bi-trash"></i>
+                            </button>
                         </td>
                     </tr>
                 {% empty %}
@@ -111,4 +122,45 @@
         </table>
     </div>
 </div>
+
+<!-- Modal: Confirmar Eliminación de Producto -->
+<div class="modal fade" id="modalEliminarProducto" tabindex="-1" aria-labelledby="modalEliminarProductoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title fw-bold" id="modalEliminarProductoLabel">
+                    <i class="bi bi-trash-fill"></i> Eliminar Producto
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                ¿Está seguro que desea eliminar el producto <strong id="nombreProductoEliminar"></strong>? Esta acción no se puede deshacer.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="post" id="formEliminarProducto" action="">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger fw-bold">
+                        <i class="bi bi-trash"></i> Sí, eliminar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const formEliminar = document.getElementById('formEliminarProducto');
+    const nombreSpan = document.getElementById('nombreProductoEliminar');
+    document.querySelectorAll('.btn-eliminar-producto').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            formEliminar.action = btn.getAttribute('data-url');
+            nombreSpan.textContent = btn.getAttribute('data-nombre');
+        });
+    });
+});
+</script>
 {% endblock %}
